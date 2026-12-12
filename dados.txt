@@ -1,0 +1,13 @@
+DADOS COLETADOS PELA FÁBRICA (Motor | Temperatura | Falhou: 0 = Não, 1 = Sim)
+- M01: 45 °C -> 0
+- M02: 52 °C -> 0
+- M03: 60 °C -> 0
+- M04: 68 °C -> 0
+- M05: 74 °C -> 0
+- M06: 78 °C -> 1
+- M07: 82 °C -> 0
+- M08: 85 °C -> 1
+- M09: 92 °C -> 1
+- M10: 98 °C -> 1
+- M11: 105 °C -> 1
+- M12: 112 °C -> 1

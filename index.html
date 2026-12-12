@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Alerta de Falha de Motores — Painel CNC</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="console-shell">
+    <!-- Placa de identificação superior -->
+    <header class="machine-plate">
+      <div class="plate-id">
+        <span class="plate-tag">SETOR DE USINAGEM // PROTEÇÃO TÉRMICA DE MOTOR</span>
+        <h1>Alerta de Falha de Motores</h1>
+      </div>
+      <div class="plate-meta">
+        <span class="meta-label">BASE DE CAMPO</span>
+        <p id="headerSubtitle" class="meta-value">Carregando registros de dados.txt...</p>
+      </div>
+    </header>
+
+    <div id="errorBanner" class="error-banner" role="alert" hidden></div>
+
+    <!-- Faixa dominante: Decisão de operação + Probabilidade -->
+    <section id="statusBox" class="decision-band" role="status" aria-live="polite">
+      <div class="hazard-rail" aria-hidden="true"></div>
+      <div class="decision-inner">
+        <div class="decision-copy">
+          <span class="section-code">DECISÃO OPERACIONAL · CORTE EM 50%</span>
+          <div id="statusText" class="decision-title">Operação Normal</div>
+          <p id="statusHint" class="decision-hint">
+            Temperatura abaixo do limiar crítico. Ciclo de usinagem liberado sem risco iminente de travamento.
+          </p>
+        </div>
+
+        <div class="decision-gauge">
+          <div class="gauge-header">
+            <span class="section-code">PROBABILIDADE DE FALHA (P)</span>
+            <span id="probThresholdNote" class="gauge-delta">—</span>
+          </div>
+          <div id="probValue" class="gauge-number prob-normal">—</div>
+          <div class="gauge-track" aria-hidden="true">
+            <div class="gauge-cut-mark" title="Corte de 50%"></div>
+            <div id="probBarFill" class="gauge-fill"></div>
+          </div>
+          <div class="gauge-scale" aria-hidden="true">
+            <span>0%</span>
+            <span>50% CORTE</span>
+            <span>100%</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Área principal assimétrica: Curva Sigmoide (esquerda ampla) + Console de Simulação (direita) -->
+    <main class="workspace-grid">
+      <section class="chart-panel" aria-label="Gráfico da Curva Sigmoide">
+        <div class="panel-head">
+          <div>
+            <span class="section-code">DIAGNÓSTICO GRÁFICO // CURVA EM "S"</span>
+            <h2>Curva Sigmoide de Risco Térmico</h2>
+          </div>
+          <div class="legend">
+            <span class="legend-item"><span class="legend-line"></span>Curva P(x)</span>
+            <span class="legend-item"><span class="legend-dash"></span>Corte 50%</span>
+            <span class="legend-item"><span class="legend-mark real-ok"></span>Sem falha (0)</span>
+            <span class="legend-item"><span class="legend-mark real-fail"></span>Falha (1)</span>
+            <span class="legend-item"><span class="legend-mark selected"></span>Leitura atual</span>
+          </div>
+        </div>
+
+        <div class="chart-wrapper" id="chartWrapper">
+          <svg
+            id="sigmoidChart"
+            viewBox="0 0 760 450"
+            role="img"
+            aria-label="Gráfico da curva sigmoide de probabilidade de falha versus temperatura"
+          ></svg>
+          <div id="chartTooltip" class="chart-tooltip"></div>
+        </div>
+
+        <p class="chart-instruction">
+          Clique ou arraste diretamente sobre a área do gráfico para simular a temperatura medida na carcaça ou mancal.
+        </p>
+      </section>
+
+      <aside class="control-console" aria-label="Simulador de Temperatura">
+        <div class="console-block">
+          <span class="section-code">CONTROLE MANUAL // SIMULADOR</span>
+          <h2>Temperatura Medida</h2>
+          <p class="console-lead">
+            Ajuste o valor lido no pirômetro ou sensor de temperatura do motor para checar o risco antes de manter o avanço.
+          </p>
+
+          <div class="setpoint-row">
+            <label for="tempNumber" class="setpoint-label">ENTRADA (°C)</label>
+            <div class="setpoint-input">
+              <input
+                type="number"
+                id="tempNumber"
+                min="40"
+                max="120"
+                step="0.1"
+                value="75"
+                aria-label="Temperatura do motor em graus Celsius"
+              />
+              <span>°C</span>
+            </div>
+          </div>
+
+          <div class="slider-assembly">
+            <input
+              type="range"
+              id="tempSlider"
+              min="40"
+              max="120"
+              step="0.1"
+              value="75"
+              aria-label="Controle deslizante de temperatura"
+            />
+            <div class="slider-ruler">
+              <span id="boundMin">40 °C</span>
+              <span id="boundMid">80 °C</span>
+              <span id="boundMax">120 °C</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="readout-divider"></div>
+
+        <div class="console-block">
+          <span class="section-code">LEITURA DO MODELO NA TEMPERATURA ATUAL</span>
+          <div class="z-readout">
+            <span class="z-label">Valor calculado de z</span>
+            <strong id="zValue" class="z-number">—</strong>
+          </div>
+          <p class="z-explain">
+            Valores de <code>z &lt; 0</code> mantêm a probabilidade abaixo de 50%. A partir de <code>z ≥ 0</code>, o alerta de parada é acionado.
+          </p>
+        </div>
+      </aside>
+    </main>
+
+    <!-- Faixa técnica inferior: Equação e parâmetros da Regressão Logística -->
+    <footer class="model-strip" aria-label="Modelo de Regressão Logística">
+      <div class="model-equations">
+        <span class="section-code">MODELO MATEMÁTICO // REGRESSÃO LOGÍSTICA</span>
+        <div class="equation-lines">
+          <div class="eq-primary" id="eqLinear">z = a · x + b</div>
+          <div class="eq-secondary">P = 1 / (1 + e<sup>−z</sup>)</div>
+        </div>
+        <p class="eq-live" id="liveCalc"></p>
+      </div>
+
+      <dl class="param-ledger">
+        <div class="ledger-row">
+          <dt>Inclinação da reta (a)</dt>
+          <dd id="paramA">—</dd>
+        </div>
+        <div class="ledger-row">
+          <dt>Intercepto (b)</dt>
+          <dd id="paramB">—</dd>
+        </div>
+        <div class="ledger-row">
+          <dt>Temperatura de corte (P = 50%)</dt>
+          <dd id="paramCut">—</dd>
+        </div>
+      </dl>
+    </footer>
+  </div>
+
+  <script src="./app.js" defer></script>
+</body>
+</html>
